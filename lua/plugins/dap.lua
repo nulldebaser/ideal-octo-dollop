@@ -1,15 +1,5 @@
 local project = require("nulldebaser.project")
 
-local function c_executable(root)
-    for _, name in ipairs({ "app", "main", "a.out" }) do
-        local path = root .. "/build/" .. name
-        if vim.fn.filereadable(path) == 1 then
-            return path
-        end
-    end
-    return vim.fn.input("Path to executable: ", root .. "/build/", "file")
-end
-
 return {
     "mfussenegger/nvim-dap",
     dependencies = {
@@ -47,7 +37,7 @@ return {
             type = "codelldb",
             request = "launch",
             program = function()
-                return c_executable(project.root())
+                return project.debug_program(project.root())
             end,
             cwd = function()
                 return project.root()
@@ -74,12 +64,13 @@ return {
         )
         map("<leader>Dc", dap.continue, "DAP: continue")
         map("<F5>", function()
+            -- Mid-session F5 just continues; otherwise rebuild CMake projects first.
             local root = project.root()
-            if vim.fn.filereadable(root .. "/CMakeLists.txt") == 1 then
-                project.cmake_build(root)
+            if dap.session() or vim.fn.filereadable(root .. "/CMakeLists.txt") == 0 then
+                return dap.continue()
             end
-            dap.continue()
-        end, "DAP: CMake build + continue")
+            project.cmake_build(root, dap.continue)
+        end, "DAP: (CMake build +) continue")
         map("<F10>", dap.step_over, "DAP: step over")
         map("<F11>", dap.step_into, "DAP: step into")
         map("<F12>", dap.step_out, "DAP: step out")

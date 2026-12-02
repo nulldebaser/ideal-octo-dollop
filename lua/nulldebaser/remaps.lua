@@ -122,6 +122,10 @@ end, { desc = "Previous diagnostic" })
 --------------------------------------------------
 vim.keymap.set("n", "<leader>cb", function()
 	project.cmake_build()
-end, { desc = "CMake build" })
+end, { desc = "CMake build (Debug, async)" })
 
-vim.keymap.set("n", "<leader>lr", "<cmd>LspRestart<cr>", { desc = "Restart LSP" })
+vim.api.nvim_create_user_command("CFlags", function(opts)
+	project.write_compile_flags(opts.args)
+end, { nargs = "?", desc = "Write compile_flags.txt next to current C/C++ file (arg: std, e.g. c11, c++17)" })
+
+vim.keymap.set("n", "<leader>lr", "<cmd>lsp restart<cr>", { desc = "Restart LSP" })

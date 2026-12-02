@@ -16,7 +16,6 @@ return {
 					"lua_ls",
 					"pyright",
 					"ruff",
-					"clangd",
 					"rust_analyzer",
 					"html",
 					"cssls",
@@ -74,8 +73,12 @@ return {
 					map("n", "<leader>rn", vim.lsp.buf.rename, "LSP: rename")
 					map("n", "<leader>ca", vim.lsp.buf.code_action, "LSP: code action")
 
-					-- Inlay hints: inferred types (Rust), parameter names (C/C++).
 					local client = vim.lsp.get_client_by_id(ev.data.client_id)
+					if client and client.name == "clangd" then
+						map("n", "<leader>o", "<cmd>ClangdSwitchSourceHeader<CR>", "C/C++: switch header/source")
+					end
+
+					-- Inlay hints: inferred types (Rust), parameter names (C/C++).
 					if client and client:supports_method("textDocument/inlayHint") then
 						vim.lsp.inlay_hint.enable(true, { bufnr = ev.buf })
 						map("n", "<leader>ih", function()
@@ -120,6 +123,15 @@ return {
 				},
 				clangd = {
 					capabilities = capabilities,
+					-- System clangd (pacman `clang`) so it matches clang-tidy/clang-format.
+					cmd = {
+						vim.fn.executable("/usr/bin/clangd") == 1 and "/usr/bin/clangd" or "clangd",
+						"--background-index",
+						"--clang-tidy",
+						"--completion-style=detailed",
+						"--header-insertion=never",
+						"--fallback-style=llvm",
+					},
 				},
 			}
 
