@@ -8,6 +8,7 @@ return {
             dependencies = { "nvim-neotest/nvim-nio" },
         },
         "mfussenegger/nvim-dap-python",
+        "theHamsta/nvim-dap-virtual-text",
         "jay-babu/mason-nvim-dap.nvim",
         "williamboman/mason.nvim",
     },
@@ -49,6 +50,8 @@ return {
         dap.configurations.cpp = dap.configurations.c
 
         dapui.setup()
+        -- Show variable values inline next to the code while stepping.
+        require("nvim-dap-virtual-text").setup({ virt_text_pos = "eol" })
         dap.listeners.after.event_initialized["dapui"] = function()
             dapui.open()
         end
