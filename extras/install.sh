@@ -3,9 +3,10 @@
 # ~/.config/nvim) into place. Safe to re-run; existing files are backed up
 # to <file>.bak before being replaced by a link.
 #
-#   ~/.clang-format               C/C++ formatting style (LLVM, 4 spaces)
-#   ~/.clang-tidy                 clang-tidy checks used by clangd
-#   ~/.config/clangd/config.yaml  default warnings + inlay hints for clangd
+#   ~/.config/clangd/config.yaml  warnings, clang-tidy checks, inlay hints for clangd
+#
+# extras/clang-format is passed to clang-format by Neovim (plugins/format.lua),
+# so nothing is placed in ~ for it.
 #   ~/.local/bin/rust-analyzer    rustup proxy (toolchain-matched rust-analyzer)
 set -euo pipefail
 
@@ -26,8 +27,13 @@ link() {
     echo "linked  $dst -> $src"
 }
 
-link "$here/clang-format" "$HOME/.clang-format"
-link "$here/clang-tidy" "$HOME/.clang-tidy"
+# Older versions linked these into ~; they're no longer needed there.
+for old in "$HOME/.clang-format" "$HOME/.clang-tidy"; do
+    if [ -L "$old" ] && [[ "$(readlink "$old")" == "$here/"* ]]; then
+        rm "$old" && echo "removed $old (no longer needed)"
+    fi
+done
+
 link "$here/clangd/config.yaml" "$HOME/.config/clangd/config.yaml"
 
 if command -v rustup >/dev/null; then

@@ -41,8 +41,15 @@ return {
 					prepend_args = { "-i", "4", "-ci" },
 				},
 				clang_format = {
-					-- Uses the nearest .clang-format (~/.clang-format is the global default).
-					prepend_args = { "--style=file", "--fallback-style=llvm" },
+					-- A project's own .clang-format wins; otherwise use the global style in
+					-- extras/ (clang-format can't read ~/.config itself, and ~ stays clean).
+					prepend_args = function(_, ctx)
+						local own = vim.fs.find({ ".clang-format", "_clang-format" }, { upward = true, path = ctx.dirname })[1]
+						if own then
+							return { "--style=file" }
+						end
+						return { "--style=file:" .. vim.fn.stdpath("config") .. "/extras/clang-format" }
+					end,
 				},
 			},
 			format_on_save = {

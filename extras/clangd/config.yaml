@@ -7,3 +7,33 @@ InlayHints:
   Designators: true
   ParameterNames: true
   DeducedTypes: true
+
+# clang-tidy checks (same list as extras/clang-tidy, which is for running
+# clang-tidy by hand: clang-tidy --config-file ~/.config/nvim/extras/clang-tidy).
+# Picked to catch real bugs and teach modern style without drowning a learner.
+# A project's own .clang-tidy is read too; these are applied on top of it.
+Diagnostics:
+  ClangTidy:
+    Add:
+      - bugprone-*
+      - performance-*
+      - modernize-*
+      - cppcoreguidelines-*
+      - misc-*
+      - readability-else-after-return
+      - readability-redundant-*
+      - readability-inconsistent-declaration-parameter-name
+    Remove:
+      - bugprone-easily-swappable-parameters
+      - modernize-use-trailing-return-type
+      - cppcoreguidelines-avoid-magic-numbers
+      - cppcoreguidelines-pro-bounds-pointer-arithmetic
+      - cppcoreguidelines-pro-type-vararg
+      - cppcoreguidelines-avoid-non-const-global-variables
+      - cppcoreguidelines-owning-memory
+      - misc-include-cleaner
+      - misc-no-recursion
+      - misc-use-internal-linkage
+      - misc-const-correctness
+      - misc-use-anonymous-namespace
+      - misc-non-private-member-variables-in-classes
