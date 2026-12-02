@@ -19,6 +19,13 @@ return {
 					"html",
 					"cssls",
 					"ts_ls",
+					"eslint",
+					"emmet_language_server",
+					"tailwindcss",
+					"jsonls",
+					"marksman",
+					"bashls",
+					"texlab",
 				},
 				-- Configured explicitly via vim.lsp.config / vim.lsp.enable below.
 				automatic_enable = false,
@@ -31,6 +38,7 @@ return {
 		dependencies = {
 			"hrsh7th/cmp-nvim-lsp",
 			"p00f/clangd_extensions.nvim",
+			"b0o/SchemaStore.nvim", -- JSON schemas for package.json, tsconfig.json, ...
 		},
 
 		config = function()
@@ -111,15 +119,9 @@ return {
 			})
 
 			local servers = {
+				-- Neovim API types come from lazydev.nvim (plugins/lang.lua).
 				lua_ls = {
 					capabilities = capabilities,
-					settings = {
-						Lua = {
-							diagnostics = {
-								globals = { "vim" },
-							},
-						},
-					},
 				},
 				pyright = {
 					capabilities = capabilities,
@@ -137,6 +139,38 @@ return {
 					capabilities = capabilities,
 				},
 				ts_ls = {
+					capabilities = capabilities,
+				},
+				-- Lints JS/TS with the project's eslint config (no-op without one).
+				-- :LspEslintFixAll fixes everything fixable.
+				eslint = {
+					capabilities = capabilities,
+				},
+				-- Emmet abbreviations as completions: ul>li*3 -> list.
+				emmet_language_server = {
+					capabilities = capabilities,
+				},
+				-- Only attaches in projects that use Tailwind.
+				tailwindcss = {
+					capabilities = capabilities,
+				},
+				jsonls = {
+					capabilities = capabilities,
+					settings = {
+						json = {
+							schemas = require("schemastore").json.schemas(),
+							validate = { enable = true },
+						},
+					},
+				},
+				marksman = {
+					capabilities = capabilities,
+				},
+				-- Uses shellcheck (installed by mason-tool-installer) for linting.
+				bashls = {
+					capabilities = capabilities,
+				},
+				texlab = {
 					capabilities = capabilities,
 				},
 				clangd = {
@@ -227,6 +261,7 @@ return {
 				}),
 
 				sources = {
+					{ name = "lazydev", group_index = 0 }, -- Neovim API completion in Lua
 					{ name = "nvim_lsp" },
 					{ name = "buffer" },
 					{ name = "path" },

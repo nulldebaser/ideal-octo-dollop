@@ -22,10 +22,14 @@ M.parsers = {
 	"python",
 	"query",
 	"rust",
+	"scss",
+	"sql",
 	"toml",
+	"tsx",
 	"typescript",
 	"vim",
 	"vimdoc",
+	"yaml",
 }
 
 M.filetypes = {
@@ -44,11 +48,14 @@ M.filetypes = {
 	"python",
 	"query",
 	"rust",
+	"scss",
 	"sh",
+	"sql",
 	"toml",
 	"typescript",
 	"typescriptreact",
 	"vim",
+	"yaml",
 	"help",
 }
 

@@ -4,6 +4,7 @@
 ---   <leader>m   build only
 ---   <leader>rr  build, then run in the tmux pane
 ---   <leader>ra  same, but ask for program arguments (remembered)
+---   <leader>rt  run the tests for this project/file in the tmux pane
 ---   :RunPane [target]  pick the pane to run in (e.g. :RunPane 2.1); no arg = show
 ---   :Sanitize          toggle -fsanitize=address,undefined for single-file C/C++
 local project = require("nulldebaser.project")
@@ -63,6 +64,7 @@ local function target()
 				cwd = root,
 				build = { "cargo", "build", "--message-format=short" },
 				run = "cargo run -q",
+				test = "cargo test",
 			}
 		end
 		return {
@@ -80,6 +82,7 @@ local function target()
 				name = "cmake",
 				cwd = cmake_root,
 				cmake = cmake_root,
+				test = "ctest --test-dir build --output-on-failure",
 				run = function()
 					return project.find_program(cmake_root)
 				end,
@@ -91,6 +94,7 @@ local function target()
 				name = "make",
 				cwd = make_root,
 				build = { "make", "-j" },
+				test = "make test",
 				run = function()
 					return project.find_program(make_root)
 				end,
@@ -106,8 +110,46 @@ local function target()
 		return { name = cc, cwd = dir, build = argv, run = "./" .. stem }
 	end
 
+	local qfile = vim.fn.shellescape(file)
+
 	if ft == "python" then
-		return { name = "python", cwd = dir, run = project.python() .. " " .. vim.fn.shellescape(file) }
+		return {
+			name = "python",
+			cwd = dir,
+			run = project.python() .. " " .. qfile,
+			-- pytest from the project root (needs `pip install pytest` in the venv)
+			test_cwd = project.root(),
+			test = project.python() .. " -m pytest " .. qfile,
+		}
+	end
+
+	if ft == "javascript" or ft == "typescript" then
+		-- Node 22.18+ runs .ts directly (type stripping), so both use node.
+		local pkg = vim.fs.root(0, "package.json")
+		return {
+			name = "node",
+			cwd = dir,
+			run = "node " .. qfile,
+			test_cwd = pkg or dir,
+			test = pkg and "npm test" or ("node --test " .. qfile),
+		}
+	end
+
+	if ft == "sh" or ft == "bash" or ft == "zsh" then
+		return { name = ft, cwd = dir, run = (ft == "zsh" and "zsh " or "bash ") .. qfile }
+	end
+
+	if ft == "lua" then
+		-- nvim -l runs plain Lua with the vim.* API available.
+		return { name = "lua", cwd = dir, run = "nvim -l " .. qfile }
+	end
+
+	if ft == "html" then
+		return { name = "html", cwd = dir, run = "xdg-open " .. qfile .. " >/dev/null 2>&1" }
+	end
+
+	if ft == "tex" then
+		return { name = "vimtex", cwd = dir, vimcmd = "VimtexCompile" }
 	end
 
 	return nil, "no runner for filetype '" .. ft .. "'"
@@ -211,7 +253,22 @@ function M.build()
 	if not t then
 		return notify(err, vim.log.levels.WARN)
 	end
+	if t.vimcmd then
+		return vim.cmd(t.vimcmd)
+	end
 	build(t)
+end
+
+function M.test()
+	local t, err = target()
+	if not t then
+		return notify(err, vim.log.levels.WARN)
+	end
+	if not t.test then
+		return notify("no test command for " .. t.name, vim.log.levels.WARN)
+	end
+	vim.cmd("silent! wall")
+	send(t.test_cwd or t.cwd, t.test)
 end
 
 local run_args = ""
@@ -227,6 +284,9 @@ function M.run(ask_args)
 			return
 		end
 		run_args = input
+	end
+	if t.vimcmd then
+		return vim.cmd(t.vimcmd)
 	end
 	build(t, function()
 		local cmd = type(t.run) == "function" and t.run() or t.run
@@ -266,6 +326,7 @@ function M.setup()
 	vim.keymap.set("n", "<leader>ra", function()
 		M.run(true)
 	end, { desc = "Build + run with args in tmux pane" })
+	vim.keymap.set("n", "<leader>rt", M.test, { desc = "Run tests in tmux pane" })
 
 	vim.api.nvim_create_user_command("RunPane", function(o)
 		M.set_pane(o.args)

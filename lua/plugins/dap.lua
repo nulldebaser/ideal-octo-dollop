@@ -65,6 +65,40 @@ return {
         require("dap-python").setup(
             vim.fn.stdpath("data") .. "/debugpy/bin/python"
         )
+        map("<leader>Dt", function()
+            require("dap-python").test_method()
+        end, "DAP: debug Python test under cursor")
+
+        -- JavaScript / TypeScript via vscode-js-debug (Mason: js-debug-adapter).
+        -- Node 22.18+ runs .ts files directly, so one config covers both.
+        dap.adapters["pwa-node"] = {
+            type = "server",
+            host = "localhost",
+            port = "${port}",
+            executable = {
+                command = vim.fn.stdpath("data") .. "/mason/bin/js-debug-adapter",
+                args = { "${port}" },
+            },
+        }
+        for _, ft in ipairs({ "javascript", "typescript" }) do
+            dap.configurations[ft] = {
+                {
+                    type = "pwa-node",
+                    request = "launch",
+                    name = "Launch current file (node)",
+                    program = "${file}",
+                    cwd = "${workspaceFolder}",
+                    console = "integratedTerminal",
+                },
+                {
+                    type = "pwa-node",
+                    request = "attach",
+                    name = "Attach to node --inspect process",
+                    processId = require("dap.utils").pick_process,
+                    cwd = "${workspaceFolder}",
+                },
+            }
+        end
         map("<leader>Dc", dap.continue, "DAP: continue")
         map("<F5>", function()
             -- Mid-session F5 just continues; otherwise rebuild CMake projects first.

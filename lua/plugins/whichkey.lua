@@ -14,6 +14,7 @@ return {
 			{ "<leader>i", group = "inlay hints" },
 			{ "<leader>l", group = "lsp" },
 			{ "<leader>p", group = "project" },
+			{ "<leader>q", group = "query (databases)" },
 			{ "<leader>r", group = "run / rename" },
 			{ "<leader>t", group = "tabs" },
 		},

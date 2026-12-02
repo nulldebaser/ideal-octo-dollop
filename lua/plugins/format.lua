@@ -25,11 +25,21 @@ return {
 				typescript = { "prettier" },
 				typescriptreact = { "prettier" },
 				json = { "prettier" },
+				jsonc = { "prettier" },
+				scss = { "prettier" },
+				yaml = { "prettier" },
+				sh = { "shfmt" },
+				bash = { "shfmt" },
+				sql = { "sql_formatter" },
 				html = { "prettier" },
 				css = { "prettier" },
 				markdown = { "prettier" },
 			},
 			formatters = {
+				-- 4-space indent, matching the rest of the config.
+				shfmt = {
+					prepend_args = { "-i", "4", "-ci" },
+				},
 				clang_format = {
 					-- Uses the nearest .clang-format (~/.clang-format is the global default).
 					prepend_args = { "--style=file", "--fallback-style=llvm" },
