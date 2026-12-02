@@ -78,17 +78,9 @@ vim.keymap.set("n", "<leader>tn", ":tabn<CR>", { desc = "Next tab" })
 vim.keymap.set("n", "<leader>tp", ":tabp<CR>", { desc = "Previous tab" })
 
 --------------------------------------------------
--- Python
+-- Build / run (see nulldebaser/runner.lua): <leader>m, <leader>rr, <leader>ra
 --------------------------------------------------
--- Phase 3 will make this filetype-aware (C/C++/Rust -> tmux pane).
-vim.keymap.set("n", "<leader>rr", function()
-	if vim.bo.filetype ~= "python" then
-		vim.notify("<leader>rr: no runner for filetype '" .. vim.bo.filetype .. "' yet", vim.log.levels.WARN)
-		return
-	end
-	vim.cmd("w")
-	vim.cmd("!" .. project.python() .. " " .. vim.fn.shellescape(vim.fn.expand("%:p")))
-end, { desc = "Run current file" })
+require("nulldebaser.runner").setup()
 
 --------------------------------------------------
 -- Quickfix / loclist

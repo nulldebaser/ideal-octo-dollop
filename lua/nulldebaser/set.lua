@@ -29,3 +29,15 @@ vim.opt.isfname:append("@-@")
 vim.opt.updatetime = 50
 
 vim.opt.colorcolumn = "80"
+
+-- Reload files changed outside Neovim (cargo fmt, git, another pane).
+-- Needs `set -g focus-events on` in tmux for FocusGained to fire.
+vim.opt.autoread = true
+vim.api.nvim_create_autocmd({ "FocusGained", "BufEnter", "TermLeave" }, {
+	group = vim.api.nvim_create_augroup("nulldebaser_autoread", { clear = true }),
+	callback = function()
+		if vim.fn.getcmdwintype() == "" and vim.fn.mode() ~= "c" then
+			vim.cmd("silent! checktime")
+		end
+	end,
+})

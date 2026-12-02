@@ -58,10 +58,23 @@ function M.python()
 end
 
 --- Put compiler output in the quickfix list (parsed with 'errorformat').
-local function to_quickfix(title, output)
+--- cwd: directory the compiler ran in, so relative paths (cargo, make) resolve.
+--- Returns the number of valid entries (errors/warnings with a location).
+function M.to_quickfix(title, output, cwd)
 	local lines = vim.split(output, "\n", { trimempty = true })
-	vim.fn.setqflist({}, " ", { title = title, lines = lines, efm = vim.o.errorformat })
+	if cwd then
+		-- The global (default, gcc-style) 'errorformat' tracks directories via
+		-- make-style messages. Buffer-local ones (e.g. rust's :compiler cargo) do not.
+		table.insert(lines, 1, "nvim: Entering directory '" .. cwd .. "'")
+	end
+	vim.fn.setqflist({}, " ", { title = title, lines = lines, efm = vim.go.errorformat })
+	local n = 0
+	for _, item in ipairs(vim.fn.getqflist()) do
+		n = n + item.valid
+	end
+	return n
 end
+local to_quickfix = M.to_quickfix
 
 --- Configure (Debug + compile_commands.json) and build a CMake project, async.
 --- Errors land in the quickfix list. on_success runs after a good build.
@@ -80,9 +93,9 @@ function M.cmake_build(root, on_success)
 	end
 
 	local function fail(step, res)
-		to_quickfix("CMake " .. step, (res.stdout or "") .. (res.stderr or ""))
+		to_quickfix("CMake " .. step, (res.stdout or "") .. (res.stderr or ""), root)
 		vim.notify("CMake " .. step .. " failed (see quickfix)", vim.log.levels.ERROR)
-		vim.cmd("copen")
+		vim.cmd("copen | wincmd p") -- keep cursor in code; <C-k>/<C-j> walk errors
 	end
 
 	vim.notify("CMake: building " .. vim.fs.basename(root) .. "…")
@@ -94,8 +107,8 @@ function M.cmake_build(root, on_success)
 			if res.code ~= 0 then
 				return fail("build", res)
 			end
-			to_quickfix("CMake build", (res.stdout or "") .. (res.stderr or ""))
-			vim.notify("CMake: build OK")
+			local n = to_quickfix("CMake build", (res.stdout or "") .. (res.stderr or ""), root)
+			vim.notify("CMake: build OK" .. (n > 0 and (" (" .. n .. " warnings, see quickfix)") or ""))
 			if on_success then
 				on_success()
 			end
@@ -106,28 +119,38 @@ end
 
 local last_program
 
---- Pick the program to debug: last choice, the current file's binary
---- (main.c -> ./main), build/<project>, build/{app,main,a.out}; else ask.
+local function is_program(path)
+	return vim.fn.executable(path) == 1 and vim.fn.isdirectory(path) == 0
+end
+
+--- Find a built program without prompting: the current file's binary
+--- (main.c -> ./main), then build/<project>, build/{app,main,a.out},
+--- then the same names in root. Returns nil if none exists.
+function M.find_program(root)
+	root = root or M.root()
+	local file = vim.api.nvim_buf_get_name(0)
+	if file ~= "" and is_program(vim.fn.fnamemodify(file, ":p:r")) then
+		return vim.fn.fnamemodify(file, ":p:r")
+	end
+	for _, dir in ipairs({ root .. "/build", root }) do
+		for _, name in ipairs({ vim.fs.basename(root), "app", "main", "a.out" }) do
+			if is_program(dir .. "/" .. name) then
+				return dir .. "/" .. name
+			end
+		end
+	end
+end
+
+--- Pick the program to debug: last choice, else find_program, else ask.
 function M.debug_program(root)
 	root = root or M.root()
-	local candidates = {}
-	if last_program and vim.startswith(last_program, root) then
-		table.insert(candidates, last_program)
+	if last_program and vim.startswith(last_program, root) and is_program(last_program) then
+		return last_program
 	end
-	local file = vim.api.nvim_buf_get_name(0)
-	if file ~= "" then
-		table.insert(candidates, vim.fn.fnamemodify(file, ":p:r"))
-	end
-	for _, name in ipairs({ vim.fs.basename(root), "app", "main", "a.out" }) do
-		table.insert(candidates, root .. "/build/" .. name)
-	end
-	table.insert(candidates, root .. "/a.out")
-
-	for _, path in ipairs(candidates) do
-		if vim.fn.executable(path) == 1 and vim.fn.isdirectory(path) == 0 then
-			last_program = path
-			return path
-		end
+	local found = M.find_program(root)
+	if found then
+		last_program = found
+		return found
 	end
 
 	local path = vim.fn.input("Path to executable: ", last_program or (root .. "/build/"), "file")
