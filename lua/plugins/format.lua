@@ -5,7 +5,7 @@ return {
 		cmd = { "ConformInfo" },
 		keys = {
 			{
-				"<leader>f",
+				"<leader>fm",
 				function()
 					require("conform").format({ async = true, lsp_format = "fallback" })
 				end,
@@ -30,7 +30,8 @@ return {
 			},
 			formatters = {
 				clang_format = {
-					prepend_args = { "--style=file" },
+					-- Uses the nearest .clang-format (~/.clang-format is the global default).
+					prepend_args = { "--style=file", "--fallback-style=llvm" },
 				},
 			},
 			format_on_save = {

@@ -46,25 +46,43 @@ return {
 				end, { desc = "Show LSP health information" })
 			end
 
+			-- Neovim 0.11+ turns virtual_text off by default; show errors inline.
+			vim.diagnostic.config({
+				virtual_text = { spacing = 2, source = "if_many", prefix = "●" },
+				severity_sort = true,
+				underline = true,
+				update_in_insert = false,
+				float = { border = "rounded", source = true },
+			})
+
 			vim.api.nvim_create_autocmd("LspAttach", {
+				group = vim.api.nvim_create_augroup("nulldebaser_lsp_attach", { clear = true }),
 				callback = function(ev)
-					local opts = { buffer = ev.buf }
+					local function map(mode, lhs, rhs, desc)
+						vim.keymap.set(mode, lhs, rhs, { buffer = ev.buf, desc = desc })
+					end
 
-					vim.keymap.set("n", "K", function()
-						local line = vim.api.nvim_win_get_cursor(0)[1] - 1
-						local line_diags = vim.diagnostic.get(0, { lnum = line })
+					-- Diagnostics live on <leader>e; K is always documentation.
+					map("n", "K", function()
+						vim.lsp.buf.hover({ border = "rounded" })
+					end, "LSP: hover docs")
+					map("i", "<C-s>", function()
+						vim.lsp.buf.signature_help({ border = "rounded" })
+					end, "LSP: signature help")
+					map("n", "gd", vim.lsp.buf.definition, "LSP: go to definition")
+					-- Neovim 0.12 defaults also exist: grr / grn / gra / gri / gO
+					map("n", "<leader>rn", vim.lsp.buf.rename, "LSP: rename")
+					map("n", "<leader>ca", vim.lsp.buf.code_action, "LSP: code action")
 
-						if #line_diags > 0 then
-							vim.diagnostic.open_float(nil, { scope = "cursor" })
-							return
-						end
-
-						vim.lsp.buf.hover()
-					end, opts)
-					vim.keymap.set("n", "gd", vim.lsp.buf.definition, opts)
-					-- Use Neovim 0.12 defaults for references/rename/actions: grr / grn / gra
-					vim.keymap.set("n", "<leader>rn", vim.lsp.buf.rename, opts)
-					vim.keymap.set("n", "<leader>ca", vim.lsp.buf.code_action, opts)
+					-- Inlay hints: inferred types (Rust), parameter names (C/C++).
+					local client = vim.lsp.get_client_by_id(ev.data.client_id)
+					if client and client:supports_method("textDocument/inlayHint") then
+						vim.lsp.inlay_hint.enable(true, { bufnr = ev.buf })
+						map("n", "<leader>ih", function()
+							local on = vim.lsp.inlay_hint.is_enabled({ bufnr = ev.buf })
+							vim.lsp.inlay_hint.enable(not on, { bufnr = ev.buf })
+						end, "LSP: toggle inlay hints")
+					end
 				end,
 			})
 
@@ -142,6 +160,22 @@ return {
 				},
 
 				mapping = cmp.mapping.preset.insert({
+					-- Jump between snippet placeholders (e.g. after expanding `for`).
+					["<C-l>"] = cmp.mapping(function(fallback)
+						if luasnip.expand_or_locally_jumpable() then
+							luasnip.expand_or_jump()
+						else
+							fallback()
+						end
+					end, { "i", "s" }),
+					["<C-h>"] = cmp.mapping(function(fallback)
+						if luasnip.locally_jumpable(-1) then
+							luasnip.jump(-1)
+						else
+							fallback()
+						end
+					end, { "i", "s" }),
+
 					["<Tab>"] = cmp.mapping(function(fallback)
 						if cmp.visible() then
 							cmp.select_next_item()
@@ -158,7 +192,7 @@ return {
 						end
 					end, { "i", "s" }),
 
-					["<CR>"] = cmp.mapping.confirm({ select = true }),
+					["<CR>"] = cmp.mapping.confirm({ select = false }), -- only confirm an item you picked
 					["<C-Space>"] = cmp.mapping.complete(),
 				}),
 

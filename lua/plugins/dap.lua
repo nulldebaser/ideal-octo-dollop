@@ -72,7 +72,7 @@ return {
         require("dap-python").setup(
             vim.fn.stdpath("data") .. "/debugpy/bin/python"
         )
-        map("<leader>dd", dap.continue, "DAP: continue")
+        map("<leader>Dc", dap.continue, "DAP: continue")
         map("<F5>", function()
             local root = project.root()
             if vim.fn.filereadable(root .. "/CMakeLists.txt") == 1 then
@@ -87,7 +87,7 @@ return {
         map("<leader>B", function()
             dap.set_breakpoint(vim.fn.input("Condition: "))
         end, "DAP: conditional breakpoint")
-        map("<leader>dr", dap.restart, "DAP: restart")
-        map("<leader>dq", dap.terminate, "DAP: quit")
+        map("<leader>Dr", dap.restart, "DAP: restart")
+        map("<leader>Dq", dap.terminate, "DAP: quit")
     end,
 }
