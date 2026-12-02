@@ -125,6 +125,18 @@ return {
 				},
 				pyright = {
 					capabilities = capabilities,
+					-- Point pyright at the project's .venv (or the activated venv) so
+					-- imports of packages installed there resolve without `source`.
+					settings = { python = {} },
+					before_init = function(_, config)
+						local py = require("nulldebaser.project").venv_python(config.root_dir)
+						if py then
+							-- Mutate in place: the client already holds this table.
+							config.settings = config.settings or {}
+							config.settings.python = config.settings.python or {}
+							config.settings.python.pythonPath = py
+						end
+					end,
 				},
 				ruff = {
 					capabilities = capabilities,

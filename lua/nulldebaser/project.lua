@@ -23,38 +23,28 @@ function M.dev_dir()
 	return vim.fn.expand("~/dev")
 end
 
---- Resolve a Python interpreter (venv-aware).
-function M.python()
+--- Python inside a virtualenv for `dir`, or nil:
+--- 1. the nearest `.venv/` folder from dir upward (the project's own venv), else
+--- 2. an activated venv ($VIRTUAL_ENV), for venvs that live elsewhere.
+--- Shared by pyright (plugins/lsp.lua) and the runner, so they always agree.
+function M.venv_python(dir)
+	if dir then
+		local found = vim.fs.find(".venv", { path = dir, upward = true, type = "directory" })[1]
+		if found and vim.fn.executable(found .. "/bin/python") == 1 then
+			return found .. "/bin/python"
+		end
+	end
 	local venv = os.getenv("VIRTUAL_ENV")
-	if venv and venv ~= "" then
-		local py = venv .. "/bin/python"
-		if vim.fn.executable(py) == 1 then
-			return py
-		end
+	if venv and venv ~= "" and vim.fn.executable(venv .. "/bin/python") == 1 then
+		return venv .. "/bin/python"
 	end
+end
 
-	local function from_dir(dir)
-		if not dir then
-			return nil
-		end
-		local found = vim.fs.find(".venv", { path = dir, upward = true, type = "directory" })
-		if found[1] then
-			local py = found[1] .. "/bin/python"
-			if vim.fn.executable(py) == 1 then
-				return py
-			end
-		end
-	end
-
+--- Python interpreter for the current buffer (venv-aware, else python3).
+function M.python()
 	local buf = vim.api.nvim_buf_get_name(0)
-	if buf ~= "" then
-		local py = from_dir(vim.fs.dirname(buf))
-		if py then
-			return py
-		end
-	end
-
-	return from_dir(vim.fn.getcwd()) or "python3"
+	local dir = buf ~= "" and vim.fs.dirname(buf) or vim.fn.getcwd()
+	return M.venv_python(dir) or "python3"
 end
 
 --- Put compiler output in the quickfix list (parsed with 'errorformat').
