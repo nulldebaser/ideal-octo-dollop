@@ -76,7 +76,7 @@ local function target()
 	end
 
 	if ft == "c" or ft == "cpp" then
-		local cmake_root = vim.fs.root(0, "CMakeLists.txt")
+		local cmake_root = project.cmake_root(0)
 		if cmake_root then
 			return {
 				name = "cmake",

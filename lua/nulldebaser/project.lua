@@ -1,12 +1,30 @@
 local M = {}
 
+--- Top-level CMake project for a buffer: the nearest CMakeLists.txt, then keep
+--- climbing while the parent directory also has one (src/CMakeLists.txt is a
+--- subdirectory of the real project, not a project of its own).
+function M.cmake_root(bufnr)
+	local dir = vim.fs.root(bufnr or 0, "CMakeLists.txt")
+	while dir do
+		local parent = vim.fs.dirname(dir)
+		if parent == dir or vim.fn.filereadable(parent .. "/CMakeLists.txt") == 0 then
+			break
+		end
+		dir = parent
+	end
+	return dir
+end
+
 --- Project root for the current buffer (CMake, git, Rust, Python).
 function M.root(bufnr)
 	bufnr = bufnr or 0
+	local cmake = M.cmake_root(bufnr)
+	if cmake then
+		return cmake
+	end
 	local name = vim.api.nvim_buf_get_name(bufnr)
 	local start = name ~= "" and vim.fs.dirname(name) or nil
 	return vim.fs.root(start or 0, {
-		"CMakeLists.txt",
 		".git",
 		"Cargo.toml",
 		"pyproject.toml",
