@@ -18,6 +18,7 @@ return {
 				c = { "clang_format" },
 				cpp = { "clang_format" },
 				lua = { "stylua" },
+				rust = { "rustfmt" },
 				python = { "ruff_format" },
 				javascript = { "prettier" },
 				javascriptreact = { "prettier" },

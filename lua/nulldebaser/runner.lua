@@ -203,6 +203,9 @@ end
 -- Public API
 --------------------------------------------------
 
+--- Send a shell command to the run pane (used by rustaceanvim's executor too).
+M.send = send
+
 function M.build()
 	local t, err = target()
 	if not t then

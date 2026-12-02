@@ -16,7 +16,6 @@ return {
 					"lua_ls",
 					"pyright",
 					"ruff",
-					"rust_analyzer",
 					"html",
 					"cssls",
 					"ts_ls",
@@ -78,6 +77,28 @@ return {
 						map("n", "<leader>o", "<cmd>ClangdSwitchSourceHeader<CR>", "C/C++: switch header/source")
 					end
 
+					if client and client.name == "rust-analyzer" then
+						local function rust(cmd)
+							return function()
+								vim.cmd.RustLsp(cmd)
+							end
+						end
+						-- Overrides of the generic maps above, with rust-analyzer extras.
+						map("n", "K", rust({ "hover", "actions" }), "Rust: hover actions")
+						map("n", "<leader>ca", rust("codeAction"), "Rust: code action (grouped)")
+						-- Learning aids
+						map("n", "<leader>ce", rust({ "explainError", "current" }), "Rust: explain error (E-code docs)")
+						map("n", "<leader>cr", rust({ "renderDiagnostic", "current" }), "Rust: full cargo-style diagnostic")
+						map("n", "<leader>cm", rust("expandMacro"), "Rust: expand macro")
+						map("n", "<leader>cD", rust("openDocs"), "Rust: open docs.rs for symbol")
+						map("n", "<leader>cc", rust("openCargo"), "Rust: open Cargo.toml")
+						-- Run/test/debug targets (run & test go to the tmux pane)
+						map("n", "<leader>rR", rust("runnables"), "Rust: pick runnable")
+						map("n", "<leader>rt", rust("testables"), "Rust: pick test")
+						map("n", "<leader>rT", rust({ "run" }), "Rust: run/test under cursor")
+						map("n", "<leader>rd", rust("debuggables"), "Rust: pick debuggable")
+					end
+
 					-- Inlay hints: inferred types (Rust), parameter names (C/C++).
 					if client and client:supports_method("textDocument/inlayHint") then
 						vim.lsp.inlay_hint.enable(true, { bufnr = ev.buf })
@@ -116,9 +137,6 @@ return {
 					capabilities = capabilities,
 				},
 				ts_ls = {
-					capabilities = capabilities,
-				},
-				rust_analyzer = {
 					capabilities = capabilities,
 				},
 				clangd = {

@@ -66,7 +66,13 @@ return {
         map("<F5>", function()
             -- Mid-session F5 just continues; otherwise rebuild CMake projects first.
             local root = project.root()
-            if dap.session() or vim.fn.filereadable(root .. "/CMakeLists.txt") == 0 then
+            if dap.session() then
+                return dap.continue()
+            end
+            if vim.bo.filetype == "rust" then
+                return vim.cmd.RustLsp("debuggables") -- cargo build + pick target
+            end
+            if vim.fn.filereadable(root .. "/CMakeLists.txt") == 0 then
                 return dap.continue()
             end
             project.cmake_build(root, dap.continue)
