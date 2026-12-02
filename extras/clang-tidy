@@ -1,0 +1,26 @@
+# Global clang-tidy defaults for files under ~ (a project's .clang-tidy wins).
+# Picked to catch real bugs and teach modern style without drowning a learner.
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  performance-*,
+  modernize-*,
+  -modernize-use-trailing-return-type,
+  cppcoreguidelines-*,
+  -cppcoreguidelines-avoid-magic-numbers,
+  -cppcoreguidelines-pro-bounds-pointer-arithmetic,
+  -cppcoreguidelines-pro-type-vararg,
+  -cppcoreguidelines-avoid-non-const-global-variables,
+  -cppcoreguidelines-owning-memory,
+  misc-*,
+  -misc-include-cleaner,
+  -misc-no-recursion,
+  -misc-use-internal-linkage,
+  -misc-const-correctness,
+  -misc-use-anonymous-namespace,
+  -misc-non-private-member-variables-in-classes,
+  readability-else-after-return,
+  readability-redundant-*,
+  readability-inconsistent-declaration-parameter-name
+WarningsAsErrors: ''

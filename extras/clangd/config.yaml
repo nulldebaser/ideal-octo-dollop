@@ -1,0 +1,9 @@
+# Global clangd config. Applies to every file, including ones with no
+# compile_commands.json / compile_flags.txt, so single-file exercises get warnings.
+CompileFlags:
+  Add: [-Wall, -Wextra, -Wpedantic]
+
+InlayHints:
+  Designators: true
+  ParameterNames: true
+  DeducedTypes: true
