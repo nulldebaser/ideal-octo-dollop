@@ -289,7 +289,12 @@ function M.run(ask_args)
 		return vim.cmd(t.vimcmd)
 	end
 	build(t, function()
-		local cmd = type(t.run) == "function" and t.run() or t.run
+		-- not `type(t.run) == "function" and t.run() or t.run`: when t.run() returns
+		-- nil, that idiom falls through and hands back the function itself.
+		local cmd = t.run
+		if type(cmd) == "function" then
+			cmd = cmd()
+		end
 		if not cmd then
 			return notify(t.name .. ": built, but no program found to run", vim.log.levels.WARN)
 		end

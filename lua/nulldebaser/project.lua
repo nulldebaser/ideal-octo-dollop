@@ -131,22 +131,52 @@ local function is_program(path)
 	return vim.fn.executable(path) == 1 and vim.fn.isdirectory(path) == 0
 end
 
+--- True if path is a compiled program (ELF), not a script or a folder.
+local function is_elf(path)
+	if not is_program(path) then
+		return false
+	end
+	local f = io.open(path, "rb")
+	if not f then
+		return false
+	end
+	local magic = f:read(4)
+	f:close()
+	return magic == "\127ELF"
+end
+
 --- Find a built program without prompting: the current file's binary
 --- (main.c -> ./main), then build/<project>, build/{app,main,a.out},
---- then the same names in root. Returns nil if none exists.
+--- then the same names in root, and finally the most recently built
+--- program in build/ or root (any name, e.g. a Makefile's TARGET = program).
+--- Returns nil if none exists.
 function M.find_program(root)
 	root = root or M.root()
 	local file = vim.api.nvim_buf_get_name(0)
 	if file ~= "" and is_program(vim.fn.fnamemodify(file, ":p:r")) then
 		return vim.fn.fnamemodify(file, ":p:r")
 	end
-	for _, dir in ipairs({ root .. "/build", root }) do
+	local dirs = { root .. "/build", root }
+	for _, dir in ipairs(dirs) do
 		for _, name in ipairs({ vim.fs.basename(root), "app", "main", "a.out" }) do
 			if is_program(dir .. "/" .. name) then
 				return dir .. "/" .. name
 			end
 		end
 	end
+	local newest, newest_time
+	for _, dir in ipairs(dirs) do
+		for name, kind in vim.fs.dir(dir) do
+			local path = dir .. "/" .. name
+			if kind == "file" and is_elf(path) then
+				local mtime = vim.uv.fs_stat(path).mtime.sec
+				if not newest_time or mtime > newest_time then
+					newest, newest_time = path, mtime
+				end
+			end
+		end
+	end
+	return newest
 end
 
 --- Pick the program to debug: last choice, else find_program, else ask.
